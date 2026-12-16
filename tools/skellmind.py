@@ -6,6 +6,7 @@ import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from local_model import chat
 from reasoning import exact
+from language_lab import configured_translation
 from structured_model import structured_chat, _unique
 
 PAGE = pathlib.Path(__file__).resolve().with_name('skellmind.html')
@@ -14,8 +15,10 @@ PAGE = pathlib.Path(__file__).resolve().with_name('skellmind.html')
 def ask(prompt, mode, model_port=None):
     if not isinstance(prompt, str) or not 1 <= len(prompt.encode('utf-8')) <= 8192:
         raise ValueError('prompt must be 1–8192 UTF-8 bytes')
-    if mode not in ('auto', 'integer', 'string', 'text'):
+    if mode not in ('auto', 'integer', 'string', 'text', 'skellenese'):
         raise ValueError('unknown mode')
+    if mode == 'skellenese':
+        return configured_translation(prompt)
     if mode in ('auto', 'integer'):
         result = exact(prompt)
         if result is not None:
@@ -95,7 +98,7 @@ def make_server(port, model_port=None):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest='command', required=True)
-    a = sub.add_parser('ask'); a.add_argument('prompt'); a.add_argument('--mode', choices=['auto', 'integer', 'string', 'text'], default='auto'); a.add_argument('--model-port', type=int)
+    a = sub.add_parser('ask'); a.add_argument('prompt'); a.add_argument('--mode', choices=['auto', 'integer', 'string', 'text', 'skellenese'], default='auto'); a.add_argument('--model-port', type=int)
     s = sub.add_parser('serve'); s.add_argument('--port', type=int, default=7860); s.add_argument('--model-port', type=int)
     args = parser.parse_args()
     if args.command == 'ask':
