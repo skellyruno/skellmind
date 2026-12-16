@@ -15,7 +15,9 @@ def chat(prompt, port=8080, max_tokens=128, timeout=90):
         raise ValueError('request bounds')
     body = json.dumps({'model': 'skellmind-qwen3-0.6b', 'messages': [
         {'role': 'system', 'content': SYSTEM}, {'role': 'user', 'content': prompt + '\n/no_think'}],
-        'temperature': 0, 'max_tokens': max_tokens, 'stream': False}).encode()
+        'temperature': 0.7, 'top_p': 0.8, 'top_k': 20, 'seed': 4507,
+        'chat_template_kwargs': {'enable_thinking': False},
+        'max_tokens': max_tokens, 'stream': False}).encode()
     connection = http.client.HTTPConnection('127.0.0.1', port, timeout=timeout)
     try:
         connection.request('POST', '/v1/chat/completions', body, {'Content-Type': 'application/json'})

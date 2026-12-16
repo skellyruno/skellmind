@@ -1,0 +1,12 @@
+{
+  "id": "skellmind-qwen3-0.6b",
+  "base": "Qwen/Qwen3-0.6B",
+  "license": "Apache-2.0",
+  "model_url": "https://huggingface.co/Qwen/Qwen3-0.6B-GGUF/resolve/1eaf4d9657fe65ad10a51eab76a8db5b363bddaa/Qwen3-0.6B-Q8_0.gguf",
+  "model_sha256": "9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031",
+  "runtime": "ggml-org/llama.cpp b13361",
+  "runtime_commit": "96ffc6887ffc1661383339799b5ec9133230cc09",
+  "runtime_license": "MIT",
+  "runtime_linux_x64_url": "https://github.com/ggml-org/llama.cpp/releases/download/b13361/llama-b13361-bin-ubuntu-x64.tar.gz",
+  "runtime_linux_x64_sha256": "873e899923e62c25cf0619b2ce06af144f1442c0ebc6d80501e91a9e1f6066bb"
+}
