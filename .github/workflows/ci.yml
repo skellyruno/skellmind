@@ -46,9 +46,10 @@ jobs:
       - run: python tests/test_coach.py
       - run: python tests/test_studio.py
       - run: python tests/test_fresh_benchmark.py
+      - run: python tests/test_logic_runtime.py
   open-weight:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v5
         with:
@@ -63,7 +64,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: skellmind-r13-application-evidence
+          name: skellmind-r16-application-evidence
           path: |
             model-evidence/results.json
             model-evidence/server.log
@@ -76,6 +77,9 @@ jobs:
             model-evidence/fresh-baseline.json
             model-evidence/fresh-candidate.json
             model-evidence/fresh-competition.json
+            model-evidence/logic-baseline.json
+            model-evidence/logic-candidate.json
+            model-evidence/logic-comparison.json
 
   learning-research:
     runs-on: ubuntu-latest
@@ -170,7 +174,7 @@ jobs:
 
   academy-offline:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
         with:
@@ -198,10 +202,16 @@ jobs:
           g++ -std=c++17 -O3 -Wall -Wextra -Werror -ffp-contract=off src/multilayer_train.cpp -o /tmp/skell-multilayer-train
           python tests/test_multilayer.py /tmp/skell-multilayer-train
           python tools/demonstration_adapter.py --self-test
+      - name: Continual reasoning, native inference and certified automata discovery
+        run: |
+          python tools/transfer_lab.py --teacher academy-evidence/teacher/logic-transformer.npz --out academy-evidence/transfer
+          python tools/automata_lab.py --out academy-evidence/automata
+          g++ -std=c++17 -O3 -Wall -Wextra -Werror -ffp-contract=off src/logic_runtime.cpp -o /tmp/skell-logic
+          python tests/test_logic_runtime.py /tmp/skell-logic academy-evidence/transfer/native.weights academy-evidence/transfer/native.fixture academy-evidence/length32.json
       - name: Actual graphical studio qualification
         run: xvfb-run -a -s '-screen 0 1280x900x24' python tests/check_gui.py academy-evidence/gui
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: skellmind-r15-academy-evidence
+          name: skellmind-r16-academy-evidence
           path: academy-evidence/

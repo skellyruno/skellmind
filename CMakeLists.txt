@@ -101,3 +101,12 @@ if(MSVC)
 else()
   target_compile_options(skell-attention-backward PRIVATE -Wall -Wextra -Werror -ffp-contract=off)
 endif()
+
+# R16: complete native inference of the bounded Academy transformer.
+add_executable(skell-logic src/logic_runtime.cpp)
+target_compile_features(skell-logic PRIVATE cxx_std_17)
+if(MSVC)
+  target_compile_options(skell-logic PRIVATE /W4 /WX /fp:strict)
+else()
+  target_compile_options(skell-logic PRIVATE -Wall -Wextra -Werror -ffp-contract=off)
+endif()

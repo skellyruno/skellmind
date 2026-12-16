@@ -8,6 +8,7 @@ import tempfile
 import time
 from model_launcher import download, verify, unpack
 from language_benchmark import benchmark
+from logic_challenges import run as logic_run
 from fresh_benchmark import run as fresh_run, compare as fresh_compare
 
 ROOT=pathlib.Path(__file__).resolve().parents[1]
@@ -47,6 +48,13 @@ def run():
                 prior_fresh=json.loads((OUT/'fresh-baseline.json').read_text())
                 matched=fresh_compare(prior_fresh,fresh)
                 (OUT/'fresh-competition.json').write_text(json.dumps(matched,indent=2));print(json.dumps({'fresh_comparison':matched},indent=2))
+                logic=logic_run(18082,OUT/'logic-candidate.json')
+                old_logic=json.loads((OUT/'logic-baseline.json').read_text())
+                pairs=list(zip(old_logic['rows'],logic['rows']))
+                if len(pairs)!=32 or any(a['prompt']!=b['prompt'] or a['answer']!=b['answer'] for a,b in pairs):
+                    raise RuntimeError('logic fixture mismatch')
+                comparison={'baseline':old_logic['correct'],'candidate':logic['correct'],'cases':32,'regressions':sum(a['correct'] and not b['correct'] for a,b in pairs),'promoted':False}
+                (OUT/'logic-comparison.json').write_text(json.dumps(comparison,indent=2));print(json.dumps({'logic_comparison':comparison},indent=2))
             finally:
                 if child.poll() is None:
                     child.terminate()
