@@ -8,6 +8,7 @@ import tempfile
 import time
 from model_launcher import download, verify, unpack
 from language_benchmark import benchmark
+from fresh_benchmark import run as fresh_run, compare as fresh_compare
 
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 OUT=ROOT/'model-evidence'
@@ -42,6 +43,10 @@ def run():
                 if len(pairs)!=40 or any((a['prompt'],a['expected'])!=(b['prompt'],b['expected']) for a,b in pairs):raise RuntimeError('fixture mismatch')
                 result={'candidate':CANDIDATE,'baseline':base['base'],'baseline_quantization':'Q8_0','runtime_commit':base['runtime_commit'],'baseline_raw':prior['model_correct'],'candidate_raw':candidate['model_correct'],'baseline_hybrid':prior['hybrid_correct'],'candidate_hybrid':candidate['hybrid_correct'],'raw_regressions':sum(a['model_match'] and not b['model_match'] for a,b in pairs),'candidate_wall_seconds':time.monotonic()-start,'candidate_bytes':weights.stat().st_size,'promoted':False,'note':'Same 40 basic probes and CPU runtime; size and quantization both differ. Previously used benchmark, not fresh holdout.'}
                 (OUT/'competition.json').write_text(json.dumps(result,indent=2));print(json.dumps(result,indent=2))
+                fresh=fresh_run(18082,OUT/'fresh-candidate.json')
+                prior_fresh=json.loads((OUT/'fresh-baseline.json').read_text())
+                matched=fresh_compare(prior_fresh,fresh)
+                (OUT/'fresh-competition.json').write_text(json.dumps(matched,indent=2));print(json.dumps({'fresh_comparison':matched},indent=2))
             finally:
                 if child.poll() is None:
                     child.terminate()

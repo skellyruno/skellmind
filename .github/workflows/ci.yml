@@ -41,9 +41,13 @@ jobs:
       - run: python tests/test_research.py
       - run: python tests/test_knowledge_cli.py
       - run: python tests/test_personal.py
+      - run: python tests/test_preference_lab.py
+      - run: python -m pip install cryptography==46.0.4
+      - run: python tests/test_coach.py
+      - run: python tests/test_fresh_benchmark.py
   open-weight:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
         with:
@@ -58,7 +62,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: skellmind-r12-application-evidence
+          name: skellmind-r13-application-evidence
           path: |
             model-evidence/results.json
             model-evidence/server.log
@@ -68,6 +72,9 @@ jobs:
             model-evidence/competition.json
             model-evidence/competition-candidate.json
             model-evidence/competition-server.log
+            model-evidence/fresh-baseline.json
+            model-evidence/fresh-candidate.json
+            model-evidence/fresh-competition.json
 
   learning-research:
     runs-on: ubuntu-latest

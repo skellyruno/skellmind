@@ -12,6 +12,7 @@ from local_model import chat
 from structured_model import structured_chat
 from reasoning import answer as routed_answer
 from language_benchmark import benchmark
+from fresh_benchmark import run as fresh_run
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 OUT = ROOT / 'model-evidence'
@@ -105,6 +106,7 @@ with (OUT/'server.log').open('w') as log:
         (OUT/'results.json').write_text(json.dumps(report, indent=2), encoding='utf-8')
         print(json.dumps({'hybrid_fixtures': hybrid_rows, 'hybrid_matched': report['hybrid_matched']}, indent=2))
         benchmark(18080,OUT/'language-benchmark.json')
+        fresh_run(18080,OUT/'fresh-baseline.json')
         if not all(row['matches'] for row in hybrid_rows):
             raise RuntimeError('FAILED hybrid answer quality gate')
         if not all(row['matches'] for row in typed_rows):
