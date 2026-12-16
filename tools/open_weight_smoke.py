@@ -10,6 +10,7 @@ import time
 import tarfile
 from local_model import chat
 from structured_model import structured_chat
+from reasoning import answer as routed_answer
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 OUT = ROOT / 'model-evidence'
@@ -89,6 +90,21 @@ with (OUT/'server.log').open('w') as log:
         report['freeform_strict_pass'] = all(row['matches'] for row in rows[:3])
         (OUT/'results.json').write_text(json.dumps(report, indent=2), encoding='utf-8')
         print(json.dumps({'typed_fixtures': typed_rows, 'typed_matched': report['typed_matched']}, indent=2))
+        hybrid_rows = []
+        for prompt, kind, want in typed:
+            try:
+                result = routed_answer(prompt, kind, 18080)
+                value = result['answer']
+                match = value == want if kind == 'integer' else value.strip().casefold() == want.casefold()
+                hybrid_rows.append({'prompt': prompt, **result, 'matches': match})
+            except (ValueError, RuntimeError, KeyError, IndexError, OSError, OverflowError) as exc:
+                hybrid_rows.append({'prompt': prompt, 'error': str(exc), 'matches': False})
+        report['hybrid_fixtures'] = hybrid_rows
+        report['hybrid_matched'] = sum(row['matches'] for row in hybrid_rows)
+        (OUT/'results.json').write_text(json.dumps(report, indent=2), encoding='utf-8')
+        print(json.dumps({'hybrid_fixtures': hybrid_rows, 'hybrid_matched': report['hybrid_matched']}, indent=2))
+        if not all(row['matches'] for row in hybrid_rows):
+            raise RuntimeError('FAILED hybrid answer quality gate')
         if not all(row['matches'] for row in typed_rows):
             raise RuntimeError('FAILED typed answer quality gate')
         if not all(row['matches'] for row in rows[:3]):
