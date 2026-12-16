@@ -1,0 +1,30 @@
+name: SkellMind development qualification
+on:
+  push:
+    branches: ['dev/**']
+permissions:
+  contents: read
+concurrency:
+  group: mind-dev-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v5
+        with:
+          repository: skellyruno/skellLang
+          ref: 2badb6950188a9d665afc079bef41e46fb9af635
+          path: lang
+          persist-credentials: false
+      - run: cmake -S . -B build -DSKELLLANG_RUNTIME=lang/native/runtime
+      - run: cmake --build build --config Release
+      - run: ctest --test-dir build -C Release --output-on-failure
