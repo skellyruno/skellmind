@@ -113,6 +113,11 @@ jobs:
           g++ -std=c++17 -O2 -Wall -Wextra -Werror tests/text_encoder.cpp -o /tmp/skell-encoder
           /tmp/skell-encoder research-evidence/encoder.txt
           python tools/research.py > research-evidence/discovery-shards.json
+      - name: Restore pinned public model cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface/hub/models--HuggingFaceTB--SmolLM2-135M
+          key: smollm2-135m-4e53f736cbb20a9a0f56b4c4bf378d9f306ff915-v1
       - name: Qualify frozen-base open-weight adaptation candidate
         run: |
           python tools/open_adaptation.py --self-test
@@ -125,7 +130,8 @@ jobs:
           g++ -std=c++17 -O3 -Wall -Wextra -Werror -ffp-contract=off src/multilayer_train.cpp -o /tmp/skell-multilayer-train
           python tests/test_multilayer.py /tmp/skell-multilayer-train | tee research-evidence/multilayer.log
           python tools/demonstration_adapter.py --self-test
-          python tools/demonstration_adapter.py --out research-evidence/demonstrations
+          python tools/offline_snapshot.py seal "$HOME/.cache/huggingface/hub/models--HuggingFaceTB--SmolLM2-135M/snapshots/4e53f736cbb20a9a0f56b4c4bf378d9f306ff915" /tmp/skell-sealed-smol
+          python tools/demonstration_adapter.py --offline-snapshot /tmp/skell-sealed-smol --out research-evidence/demonstrations
       - name: Train isolated task specialists and qualify native inference
         run: |
           python -m pip install pyarrow==19.0.1
@@ -137,7 +143,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: skellmind-r14-learning-evidence
+          name: skellmind-r15-learning-evidence
           path: research-evidence/
 
   pretrained-perception:
@@ -161,3 +167,41 @@ jobs:
         with:
           name: skellmind-r12-pretrained-perception
           path: perception-evidence/
+
+  academy-offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Install CPU research and GUI dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb xauth libtk8.6
+          python -m pip install torch==2.10.0 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install numpy==2.3.5 cryptography==46.0.4 pillow==11.3.0
+      - name: Offline curriculum, proof and encrypted workspace qualification
+        run: |
+          mkdir -p academy-evidence
+          python tests/test_studio.py
+          python tests/test_academy.py
+          python tools/academy.py academy-evidence/curriculum
+          python tools/teacher_transformer.py --out academy-evidence/teacher
+      - name: Native forward and backward qualification
+        run: |
+          g++ -std=c++17 -O3 -Wall -Wextra -Werror -ffp-contract=off src/attention_backward.cpp -o /tmp/skell-attention-backward
+          python tests/test_attention_backward.py /tmp/skell-attention-backward
+          g++ -std=c++17 -O3 -Wall -Wextra -Werror -ffp-contract=off src/multilayer_train.cpp -o /tmp/skell-multilayer-train
+          python tests/test_multilayer.py /tmp/skell-multilayer-train
+          python tools/demonstration_adapter.py --self-test
+      - name: Actual graphical studio qualification
+        run: xvfb-run -a -s '-screen 0 1280x900x24' python tests/check_gui.py academy-evidence/gui
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: skellmind-r15-academy-evidence
+          path: academy-evidence/

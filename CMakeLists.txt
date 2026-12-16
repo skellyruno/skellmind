@@ -92,3 +92,12 @@ if(MSVC)
 else()
   target_compile_options(skell-multilayer-train PRIVATE -Wall -Wextra -Werror -ffp-contract=off)
 endif()
+
+# R15: causal attention forward/backward reference executable.
+add_executable(skell-attention-backward src/attention_backward.cpp)
+target_compile_features(skell-attention-backward PRIVATE cxx_std_17)
+if(MSVC)
+  target_compile_options(skell-attention-backward PRIVATE /W4 /WX /fp:strict)
+else()
+  target_compile_options(skell-attention-backward PRIVATE -Wall -Wextra -Werror -ffp-contract=off)
+endif()

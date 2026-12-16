@@ -46,13 +46,18 @@ def self_test():
     print('PASS low-rank projection gradients, unchanged frozen weights and 96 verified labeled demonstrations')
 
 
-def run(out):
+def run(out, snapshot=None):
     import numpy as np
     from transformers import AutoModelForCausalLM, AutoTokenizer
     from open_adaptation import MODEL, REVISION
     torch.manual_seed(SEED);torch.set_num_threads(2)
-    tok=AutoTokenizer.from_pretrained(MODEL,revision=REVISION,trust_remote_code=False);tok.pad_token=tok.eos_token;tok.padding_side='right'
-    model=AutoModelForCausalLM.from_pretrained(MODEL,revision=REVISION,trust_remote_code=False,use_safetensors=True,torch_dtype=torch.float32).eval().requires_grad_(False)
+    if snapshot is not None:
+        from offline_snapshot import verify
+        location=verify(snapshot); options={'local_files_only':True,'trust_remote_code':False}
+    else:
+        location=MODEL; options={'revision':REVISION,'trust_remote_code':False}
+    tok=AutoTokenizer.from_pretrained(location,**options);tok.pad_token=tok.eos_token;tok.padding_side='right'
+    model=AutoModelForCausalLM.from_pretrained(location,**options,use_safetensors=True,torch_dtype=torch.float32).eval().requires_grad_(False)
     parent=model.model.layers[-1].self_attn;original=parent.v_proj
     labels=[tok.encode(' A',add_special_tokens=False),tok.encode(' B',add_special_tokens=False)]
     if any(len(t)!=1 for t in labels):raise RuntimeError('label tokenizer mismatch')
@@ -98,4 +103,4 @@ def run(out):
     (out/'demonstration-adaptation.json').write_text(json.dumps(report,indent=2));print(json.dumps(report,indent=2))
 
 if __name__=='__main__':
-    p=argparse.ArgumentParser();p.add_argument('--self-test',action='store_true');p.add_argument('--out',type=pathlib.Path,default=pathlib.Path('research-evidence'));a=p.parse_args();self_test() if a.self_test else run(a.out)
+    p=argparse.ArgumentParser();p.add_argument('--self-test',action='store_true');p.add_argument('--out',type=pathlib.Path,default=pathlib.Path('research-evidence'));p.add_argument('--offline-snapshot',type=pathlib.Path);a=p.parse_args();self_test() if a.self_test else run(a.out,a.offline_snapshot)
