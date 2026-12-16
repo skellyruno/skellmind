@@ -9,6 +9,7 @@ import subprocess
 import time
 import tarfile
 from local_model import chat
+from structured_model import structured_chat
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 OUT = ROOT / 'model-evidence'
@@ -68,6 +69,28 @@ with (OUT/'server.log').open('w') as log:
                   'fixtures': rows, 'matched': sum(x['matches'] for x in rows)}
         (OUT/'results.json').write_text(json.dumps(report, indent=2), encoding='utf-8')
         print(json.dumps(report, indent=2))
+        # Fresh typed tasks; no answers or enums in the schema.
+        typed = [('What is 7 + 6?', 'integer', 13),
+                 ('What comes next: 3, 6, 9?', 'integer', 12),
+                 ('What is the capital of Japan? Name only.', 'string', 'Tokyo'),
+                 ('At what Celsius temperature does pure water freeze?', 'integer', 0),
+                 ('How many days are in a week?', 'integer', 7),
+                 ('What is 9 times 3?', 'integer', 27)]
+        typed_rows = []
+        for prompt, kind, want in typed:
+            try:
+                value = structured_chat(prompt, kind, 18080)
+                match = value == want if kind == 'integer' else value.strip().casefold() == want.casefold()
+                typed_rows.append({'prompt': prompt, 'answer': value, 'matches': match})
+            except (ValueError, RuntimeError, KeyError, IndexError, OSError) as exc:
+                typed_rows.append({'prompt': prompt, 'error': str(exc), 'matches': False})
+        report['typed_fixtures'] = typed_rows
+        report['typed_matched'] = sum(row['matches'] for row in typed_rows)
+        report['freeform_strict_pass'] = all(row['matches'] for row in rows[:3])
+        (OUT/'results.json').write_text(json.dumps(report, indent=2), encoding='utf-8')
+        print(json.dumps({'typed_fixtures': typed_rows, 'typed_matched': report['typed_matched']}, indent=2))
+        if not all(row['matches'] for row in typed_rows):
+            raise RuntimeError('FAILED typed answer quality gate')
         if not all(row['matches'] for row in rows[:3]):
             raise RuntimeError('FAILED factual quality gate; preserve candidate evidence')
         print('PASS three basic factual gates; not general language qualification')

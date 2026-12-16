@@ -30,6 +30,7 @@ jobs:
       - run: ctest --test-dir build -C Release --output-on-failure
 
       - run: python tests/test_local_model.py
+      - run: python tests/test_structured_model.py
   open-weight:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -41,7 +42,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: skellmind-r4-q8-quality-evidence
+          name: skellmind-r5-typed-quality-evidence
           path: |
             model-evidence/results.json
             model-evidence/server.log
