@@ -8,5 +8,7 @@
   "runtime_commit": "96ffc6887ffc1661383339799b5ec9133230cc09",
   "runtime_license": "MIT",
   "runtime_linux_x64_url": "https://github.com/ggml-org/llama.cpp/releases/download/b13361/llama-b13361-bin-ubuntu-x64.tar.gz",
-  "runtime_linux_x64_sha256": "873e899923e62c25cf0619b2ce06af144f1442c0ebc6d80501e91a9e1f6066bb"
+  "runtime_linux_x64_sha256": "873e899923e62c25cf0619b2ce06af144f1442c0ebc6d80501e91a9e1f6066bb",
+  "runtime_windows_x64_url": "https://github.com/ggml-org/llama.cpp/releases/download/b13361/llama-b13361-bin-win-cpu-x64.zip",
+  "runtime_windows_x64_sha256": "1f5697de2e5a40aedc7ac3397603e1ff48babf8ee0e9fdabbb48155e68ba30dd"
 }
