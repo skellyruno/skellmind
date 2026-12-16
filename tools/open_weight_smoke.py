@@ -54,9 +54,9 @@ with (OUT/'server.log').open('w') as log:
             time.sleep(1)
         else:
             raise TimeoutError('model startup')
-        fixtures = [('What is 2 + 3? Answer with the number only.', r'^\s*5[.!]?\s*),
-                    ('What is the capital of France? One word.', r'^\s*Paris[.!]?\s*),
-                    ('Complete the sequence: 2, 4, 6, __. One number.', r'^\s*8[.!]?\s*),
+        fixtures = [('What is 2 + 3? Answer with the number only.', r'^\s*5[.!]?\s*$'),
+                    ('What is the capital of France? One word.', r'^\s*Paris[.!]?\s*$'),
+                    ('Complete the sequence: 2, 4, 6, __. One number.', r'^\s*8[.!]?\s*$'),
                     ('What is your upstream model? One short sentence.', r'\bQwen(?:3)?\b')]
         rows = []
         for prompt, pattern in fixtures:
@@ -68,160 +68,9 @@ with (OUT/'server.log').open('w') as log:
                   'fixtures': rows, 'matched': sum(x['matches'] for x in rows)}
         (OUT/'results.json').write_text(json.dumps(report, indent=2), encoding='utf-8')
         print(json.dumps(report, indent=2))
-        # Require each of the three factual fixtures. Identity is descriptive.
         if not all(row['matches'] for row in rows[:3]):
             raise RuntimeError('FAILED factual quality gate; preserve candidate evidence')
         print('PASS three basic factual gates; not general language qualification')
-    finally:
-        process.terminate()
-        try:
-            process.wait(timeout=10)
-        except subprocess.TimeoutExpired:
-            process.kill(); process.wait()
-),
-                    ('What is the capital of France? One word.', r'\bParis\b'),
-                    ('Complete the sequence: 2, 4, 6, __. One number.', r'\b8\b'),
-                    ('What is your upstream model? One short sentence.', r'\bQwen(?:3)?\b')]
-        rows = []
-        for prompt, pattern in fixtures:
-            start = time.monotonic()
-            answer = chat(prompt, 18080, 128)
-            rows.append({'prompt': prompt, 'answer': answer, 'matches': bool(re.search(pattern, answer, re.I)),
-                         'seconds': round(time.monotonic()-start, 3)})
-        report = {'model': m['base'], 'model_sha256': m['model_sha256'], 'runtime_commit': m['runtime_commit'],
-                  'fixtures': rows, 'matched': sum(x['matches'] for x in rows)}
-        (OUT/'results.json').write_text(json.dumps(report, indent=2), encoding='utf-8')
-        print(json.dumps(report, indent=2))
-        # The regex scores are descriptive smoke evidence, not model quality qualification.
-        print('PASS actual model generation for four prompts')
-    finally:
-        process.terminate()
-        try:
-            process.wait(timeout=10)
-        except subprocess.TimeoutExpired:
-            process.kill(); process.wait()
-),
-                    ('Complete the sequence: 2, 4, 6, __. One number.', r'\b8\b'),
-                    ('What is your upstream model? One short sentence.', r'\bQwen(?:3)?\b')]
-        rows = []
-        for prompt, pattern in fixtures:
-            start = time.monotonic()
-            answer = chat(prompt, 18080, 128)
-            rows.append({'prompt': prompt, 'answer': answer, 'matches': bool(re.search(pattern, answer, re.I)),
-                         'seconds': round(time.monotonic()-start, 3)})
-        report = {'model': m['base'], 'model_sha256': m['model_sha256'], 'runtime_commit': m['runtime_commit'],
-                  'fixtures': rows, 'matched': sum(x['matches'] for x in rows)}
-        (OUT/'results.json').write_text(json.dumps(report, indent=2), encoding='utf-8')
-        print(json.dumps(report, indent=2))
-        # The regex scores are descriptive smoke evidence, not model quality qualification.
-        print('PASS actual model generation for four prompts')
-    finally:
-        process.terminate()
-        try:
-            process.wait(timeout=10)
-        except subprocess.TimeoutExpired:
-            process.kill(); process.wait()
-),
-                    ('What is the capital of France? One word.', r'\bParis\b'),
-                    ('Complete the sequence: 2, 4, 6, __. One number.', r'\b8\b'),
-                    ('What is your upstream model? One short sentence.', r'\bQwen(?:3)?\b')]
-        rows = []
-        for prompt, pattern in fixtures:
-            start = time.monotonic()
-            answer = chat(prompt, 18080, 128)
-            rows.append({'prompt': prompt, 'answer': answer, 'matches': bool(re.search(pattern, answer, re.I)),
-                         'seconds': round(time.monotonic()-start, 3)})
-        report = {'model': m['base'], 'model_sha256': m['model_sha256'], 'runtime_commit': m['runtime_commit'],
-                  'fixtures': rows, 'matched': sum(x['matches'] for x in rows)}
-        (OUT/'results.json').write_text(json.dumps(report, indent=2), encoding='utf-8')
-        print(json.dumps(report, indent=2))
-        # The regex scores are descriptive smoke evidence, not model quality qualification.
-        print('PASS actual model generation for four prompts')
-    finally:
-        process.terminate()
-        try:
-            process.wait(timeout=10)
-        except subprocess.TimeoutExpired:
-            process.kill(); process.wait()
-),
-                    ('What is your upstream model? One short sentence.', r'\bQwen(?:3)?\b')]
-        rows = []
-        for prompt, pattern in fixtures:
-            start = time.monotonic()
-            answer = chat(prompt, 18080, 128)
-            rows.append({'prompt': prompt, 'answer': answer, 'matches': bool(re.search(pattern, answer, re.I)),
-                         'seconds': round(time.monotonic()-start, 3)})
-        report = {'model': m['base'], 'model_sha256': m['model_sha256'], 'runtime_commit': m['runtime_commit'],
-                  'fixtures': rows, 'matched': sum(x['matches'] for x in rows)}
-        (OUT/'results.json').write_text(json.dumps(report, indent=2), encoding='utf-8')
-        print(json.dumps(report, indent=2))
-        # The regex scores are descriptive smoke evidence, not model quality qualification.
-        print('PASS actual model generation for four prompts')
-    finally:
-        process.terminate()
-        try:
-            process.wait(timeout=10)
-        except subprocess.TimeoutExpired:
-            process.kill(); process.wait()
-),
-                    ('What is the capital of France? One word.', r'\bParis\b'),
-                    ('Complete the sequence: 2, 4, 6, __. One number.', r'\b8\b'),
-                    ('What is your upstream model? One short sentence.', r'\bQwen(?:3)?\b')]
-        rows = []
-        for prompt, pattern in fixtures:
-            start = time.monotonic()
-            answer = chat(prompt, 18080, 128)
-            rows.append({'prompt': prompt, 'answer': answer, 'matches': bool(re.search(pattern, answer, re.I)),
-                         'seconds': round(time.monotonic()-start, 3)})
-        report = {'model': m['base'], 'model_sha256': m['model_sha256'], 'runtime_commit': m['runtime_commit'],
-                  'fixtures': rows, 'matched': sum(x['matches'] for x in rows)}
-        (OUT/'results.json').write_text(json.dumps(report, indent=2), encoding='utf-8')
-        print(json.dumps(report, indent=2))
-        # The regex scores are descriptive smoke evidence, not model quality qualification.
-        print('PASS actual model generation for four prompts')
-    finally:
-        process.terminate()
-        try:
-            process.wait(timeout=10)
-        except subprocess.TimeoutExpired:
-            process.kill(); process.wait()
-),
-                    ('Complete the sequence: 2, 4, 6, __. One number.', r'\b8\b'),
-                    ('What is your upstream model? One short sentence.', r'\bQwen(?:3)?\b')]
-        rows = []
-        for prompt, pattern in fixtures:
-            start = time.monotonic()
-            answer = chat(prompt, 18080, 128)
-            rows.append({'prompt': prompt, 'answer': answer, 'matches': bool(re.search(pattern, answer, re.I)),
-                         'seconds': round(time.monotonic()-start, 3)})
-        report = {'model': m['base'], 'model_sha256': m['model_sha256'], 'runtime_commit': m['runtime_commit'],
-                  'fixtures': rows, 'matched': sum(x['matches'] for x in rows)}
-        (OUT/'results.json').write_text(json.dumps(report, indent=2), encoding='utf-8')
-        print(json.dumps(report, indent=2))
-        # The regex scores are descriptive smoke evidence, not model quality qualification.
-        print('PASS actual model generation for four prompts')
-    finally:
-        process.terminate()
-        try:
-            process.wait(timeout=10)
-        except subprocess.TimeoutExpired:
-            process.kill(); process.wait()
-),
-                    ('What is the capital of France? One word.', r'\bParis\b'),
-                    ('Complete the sequence: 2, 4, 6, __. One number.', r'\b8\b'),
-                    ('What is your upstream model? One short sentence.', r'\bQwen(?:3)?\b')]
-        rows = []
-        for prompt, pattern in fixtures:
-            start = time.monotonic()
-            answer = chat(prompt, 18080, 128)
-            rows.append({'prompt': prompt, 'answer': answer, 'matches': bool(re.search(pattern, answer, re.I)),
-                         'seconds': round(time.monotonic()-start, 3)})
-        report = {'model': m['base'], 'model_sha256': m['model_sha256'], 'runtime_commit': m['runtime_commit'],
-                  'fixtures': rows, 'matched': sum(x['matches'] for x in rows)}
-        (OUT/'results.json').write_text(json.dumps(report, indent=2), encoding='utf-8')
-        print(json.dumps(report, indent=2))
-        # The regex scores are descriptive smoke evidence, not model quality qualification.
-        print('PASS actual model generation for four prompts')
     finally:
         process.terminate()
         try:
