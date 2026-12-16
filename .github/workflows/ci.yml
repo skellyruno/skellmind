@@ -38,6 +38,7 @@ jobs:
       - run: python tests/test_evolution.py
       - run: python tests/test_r9.py
       - run: python tests/test_discovery.py
+      - run: python tests/test_research.py
   open-weight:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -58,6 +59,7 @@ jobs:
             model-evidence/server.log
             model-evidence/app-results.json
             model-evidence/app-launch.log
+            model-evidence/language-benchmark.json
 
   learning-research:
     runs-on: ubuntu-latest
@@ -89,12 +91,41 @@ jobs:
           python tools/perception_lab.py --out research-evidence
           python tools/embedding_lab.py --out research-evidence
           /tmp/skell-rank research-evidence/embedding_vectors.txt
+      - name: Native encoding and process-sharded discovery
+        run: |
+          python tools/encoder_export.py --out research-evidence
+          g++ -std=c++17 -O2 -Wall -Wextra -Werror tests/text_encoder.cpp -o /tmp/skell-encoder
+          /tmp/skell-encoder research-evidence/encoder.txt
+          python tools/research.py > research-evidence/discovery-shards.json
       - name: Qualify frozen-base open-weight adaptation candidate
         run: |
           python tools/open_adaptation.py --self-test
           python tools/open_adaptation.py --out research-evidence
+          python tools/retention_lab.py --self-test
+          python tools/retention_lab.py --out research-evidence
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: skellmind-r9-learning-evidence
+          name: skellmind-r10-learning-evidence
           path: research-evidence/
+
+  pretrained-perception:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Install pinned inference libraries
+        run: |
+          python -m pip install torch==2.10.0 torchaudio==2.10.0 torchvision==0.25.0 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install numpy==2.3.5 transformers==4.48.3 safetensors==0.5.3 librosa==0.11.0 scikit-image==0.25.2 pillow==11.3.0
+      - run: python tools/multimodal_probe.py --out perception-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: skellmind-r10-pretrained-perception
+          path: perception-evidence/
