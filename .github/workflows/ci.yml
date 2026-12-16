@@ -35,6 +35,7 @@ jobs:
       - run: python tests/test_app.py
       - run: python tests/test_launcher.py
       - run: python tests/test_language_lab.py
+      - run: python tests/test_evolution.py
   open-weight:
     runs-on: ubuntu-latest
     timeout-minutes: 15
