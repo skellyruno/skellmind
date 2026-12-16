@@ -36,6 +36,8 @@ jobs:
       - run: python tests/test_launcher.py
       - run: python tests/test_language_lab.py
       - run: python tests/test_evolution.py
+      - run: python tests/test_r9.py
+      - run: python tests/test_discovery.py
   open-weight:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -56,3 +58,43 @@ jobs:
             model-evidence/server.log
             model-evidence/app-results.json
             model-evidence/app-launch.log
+
+  learning-research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v5
+        with:
+          repository: skellyruno/skellLang
+          ref: 99542b68dcda3dafa59e5909d3cbdac94379f36a
+          path: lang
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Build and qualify native bridge
+        run: |
+          g++ -std=c++17 -O2 -Wall -Wextra -Werror lang/native/cli/flow_main.cpp -o /tmp/skell-flow
+          python tests/test_r9.py /tmp/skell-flow
+          g++ -std=c++17 -O2 -Wall -Wextra -Werror tests/embedding_rank.cpp -o /tmp/skell-rank
+      - name: Install research dependencies
+        run: |
+          python -m pip install torch==2.10.0 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install numpy==2.3.5 scikit-learn==1.8.0 transformers==4.48.3 safetensors==0.5.3
+      - name: Train bounded perception and embedding candidates
+        run: |
+          python tools/perception_lab.py --out research-evidence
+          python tools/embedding_lab.py --out research-evidence
+          /tmp/skell-rank research-evidence/embedding_vectors.txt
+      - name: Qualify frozen-base open-weight adaptation candidate
+        run: |
+          python tools/open_adaptation.py --self-test
+          python tools/open_adaptation.py --out research-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: skellmind-r9-learning-evidence
+          path: research-evidence/
