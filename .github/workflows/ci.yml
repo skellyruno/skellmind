@@ -40,9 +40,10 @@ jobs:
       - run: python tests/test_discovery.py
       - run: python tests/test_research.py
       - run: python tests/test_knowledge_cli.py
+      - run: python tests/test_personal.py
   open-weight:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v5
         with:
@@ -51,16 +52,22 @@ jobs:
       - name: Qualify installed model application through its HTTP API
         if: always()
         run: python tests/check_live_app.py
+      - name: Compare larger pinned model without suppressing original quality failure
+        if: always()
+        run: python tools/model_competition.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: skellmind-r6-application-evidence
+          name: skellmind-r12-application-evidence
           path: |
             model-evidence/results.json
             model-evidence/server.log
             model-evidence/app-results.json
             model-evidence/app-launch.log
             model-evidence/language-benchmark.json
+            model-evidence/competition.json
+            model-evidence/competition-candidate.json
+            model-evidence/competition-server.log
 
   learning-research:
     runs-on: ubuntu-latest
@@ -132,9 +139,10 @@ jobs:
         run: |
           python -m pip install torch==2.10.0 torchaudio==2.10.0 torchvision==0.25.0 --index-url https://download.pytorch.org/whl/cpu
           python -m pip install numpy==2.3.5 transformers==4.48.3 safetensors==0.5.3 librosa==0.11.0 scikit-image==0.25.2 pillow==11.3.0
+      - run: python tests/test_media_analysis.py
       - run: python tools/multimodal_probe.py --out perception-evidence
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: skellmind-r10-pretrained-perception
+          name: skellmind-r12-pretrained-perception
           path: perception-evidence/

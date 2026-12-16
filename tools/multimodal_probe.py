@@ -4,6 +4,8 @@ import hashlib
 import json
 import pathlib
 import torch
+from personal import PersonalMemory
+from media_analysis import describe
 
 CLIP=('openai/clip-vit-base-patch32','d2bce4bc6684fb94eb627c995ba3164d618ef0f7')
 WHISPER=('openai/whisper-tiny.en','87c7102498dcde7456f24cfd30239ca606ed9063')
@@ -23,7 +25,19 @@ def run(out):
     processor=CLIPProcessor.from_pretrained(CLIP[0],revision=CLIP[1],trust_remote_code=False)
     model=CLIPModel.from_pretrained(CLIP[0],revision=CLIP[1],use_safetensors=True).eval()
     with torch.no_grad():scores=model(**processor(text=names,images=pictures,return_tensors='pt',padding=True)).logits_per_image
-    pred=scores.argmax(1).tolist();report['image_text']={'labels':names,'predictions':pred,'correct':sum(i==p for i,p in enumerate(pred)),'cases':len(names),'source':'scikit-image sample images; not verified out of pretraining data'};save();del model,processor
+    pred=scores.argmax(1).tolist();report['image_text']={'labels':names,'predictions':pred,'correct':sum(i==p for i,p in enumerate(pred)),'cases':len(names),'source':'scikit-image sample images; not verified out of pretraining data'}
+    # Retrieve real image embeddings with text embeddings in CLIP's aligned space.
+    with torch.no_grad():
+        image_vec=model.get_image_features(**processor(images=pictures,return_tensors='pt'))
+        text_vec=model.get_text_features(**processor(text=names,return_tensors='pt',padding=True))
+    memory=PersonalMemory(':memory:')
+    try:
+        for i,v in enumerate(image_vec.tolist()):
+            memory.attach(str(i),str(i),'image','clip:'+CLIP[1],v,'scikit-image public sample',consent=True)
+        found=[memory.search('clip:'+CLIP[1],v,minimum=.1,margin=.01) for v in text_vec.tolist()]
+        report['cross_modal_memory']={'predictions':[r['group'] if r else None for r in found],'correct':sum(r is not None and r['group']==str(i) for i,r in enumerate(found)),'cases':len(names),'note':'four closed-set public pairs; fixed exploratory thresholds'}
+    finally:memory.close()
+    save();del model,processor
     speech=librosa.example('libri1');music=librosa.example('trumpet')
     def audio(path):
         y,sr=librosa.load(path,sr=16000,mono=True,duration=10.);return y,hashlib.sha256(pathlib.Path(path).read_bytes()).hexdigest()
@@ -37,7 +51,7 @@ def run(out):
     for path,key,wants in [(speech,'libri1',('speech','narration','monologue')),(music,'trumpet',('trumpet','music','musical instrument','brass instrument'))]:
         y,sha=audio(path)
         with torch.no_grad():scores=model(**proc(y,sampling_rate=16000,return_tensors='pt')).logits[0].sigmoid();indices=scores.topk(5).indices.tolist()
-        labels=[model.config.id2label[i] for i in indices];rows.append({'source':key,'sha256':sha,'top5':labels,'scores':[float(scores[i]) for i in indices],'match':any(any(w in l.casefold() for w in wants) for l in labels)})
+        labels=[model.config.id2label[i] for i in indices];rows.append({'source':key,'sha256':sha,'top5':labels,'scores':[float(scores[i]) for i in indices],'match':any(any(w in l.casefold() for w in wants) for l in labels),'descriptors':describe(y,16000)})
     report['audio_tags']=rows;report['attribution']='librosa example recordings: libri1 book narration Garth Comira; Trumpet loop by Mihai Sorohan (CC-BY-4.0); https://librosa.org/doc/main/recordings.html';save();print(json.dumps(report,indent=2))
 
 if __name__=='__main__':
