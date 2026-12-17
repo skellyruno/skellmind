@@ -9,6 +9,7 @@ import time
 from model_launcher import download, verify, unpack
 from language_benchmark import benchmark
 from logic_challenges import run as logic_run
+from r17_competition import run as r17_run, compare as r17_compare
 from fresh_benchmark import run as fresh_run, compare as fresh_compare
 
 ROOT=pathlib.Path(__file__).resolve().parents[1]
@@ -55,6 +56,9 @@ def run():
                     raise RuntimeError('logic fixture mismatch')
                 comparison={'baseline':old_logic['correct'],'candidate':logic['correct'],'cases':32,'regressions':sum(a['correct'] and not b['correct'] for a,b in pairs),'promoted':False}
                 (OUT/'logic-comparison.json').write_text(json.dumps(comparison,indent=2));print(json.dumps({'logic_comparison':comparison},indent=2))
+                fresh_logic=r17_run(18082,OUT/'r17-logic-candidate.json')
+                r17=r17_compare(json.loads((OUT/'r17-logic-baseline.json').read_text()),fresh_logic)
+                (OUT/'r17-logic-comparison.json').write_text(json.dumps(r17,indent=2));print(json.dumps({'r17_logic_comparison':r17},indent=2))
             finally:
                 if child.poll() is None:
                     child.terminate()
@@ -62,3 +66,4 @@ def run():
                     except subprocess.TimeoutExpired:child.kill();child.wait()
 
 if __name__=='__main__':run()
+

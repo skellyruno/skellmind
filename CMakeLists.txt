@@ -110,3 +110,15 @@ if(MSVC)
 else()
   target_compile_options(skell-logic PRIVATE -Wall -Wextra -Werror -ffp-contract=off)
 endif()
+
+
+# R17: full FP64 native transformer training, independent finite differences.
+add_executable(skell-logic-train src/logic_train.cpp)
+target_compile_features(skell-logic-train PRIVATE cxx_std_17)
+if(MSVC)
+  target_compile_options(skell-logic-train PRIVATE /W4 /WX /fp:strict)
+else()
+  target_compile_options(skell-logic-train PRIVATE -Wall -Wextra -Werror -ffp-contract=off)
+endif()
+add_test(NAME NativeTransformerGradient COMMAND skell-logic-train gradcheck)
+set_tests_properties(NativeTransformerGradient PROPERTIES TIMEOUT 120)

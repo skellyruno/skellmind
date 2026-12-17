@@ -153,4 +153,8 @@ def hypotheses(train,validation,holdout):
 
 if __name__=='__main__':
     import argparse
-    p=argparse.ArgumentParser();p.add_argument('output',type=Path);a=p.parse_args();print(json.dumps(build_corpus(a.output),indent=2))
+    p=argparse.ArgumentParser();p.add_argument('output',type=Path);p.add_argument('--discovery-report',type=Path);a=p.parse_args()
+    if a.discovery_report:
+        from academy_discovery import export
+        print(json.dumps(export(a.discovery_report,a.output),indent=2))
+    else:print(json.dumps(build_corpus(a.output),indent=2))

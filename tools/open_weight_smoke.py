@@ -13,6 +13,7 @@ from structured_model import structured_chat
 from reasoning import answer as routed_answer
 from language_benchmark import benchmark
 from logic_challenges import run as logic_run
+from r17_competition import run as r17_run
 from fresh_benchmark import run as fresh_run
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -109,6 +110,7 @@ with (OUT/'server.log').open('w') as log:
         benchmark(18080,OUT/'language-benchmark.json')
         fresh_run(18080,OUT/'fresh-baseline.json')
         logic_run(18080,OUT/'logic-baseline.json')
+        r17_run(18080,OUT/'r17-logic-baseline.json')
         if not all(row['matches'] for row in hybrid_rows):
             raise RuntimeError('FAILED hybrid answer quality gate')
         if not all(row['matches'] for row in typed_rows):
@@ -122,3 +124,4 @@ with (OUT/'server.log').open('w') as log:
             process.wait(timeout=10)
         except subprocess.TimeoutExpired:
             process.kill(); process.wait()
+

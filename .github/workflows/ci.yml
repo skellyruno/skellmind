@@ -64,7 +64,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: skellmind-r16-application-evidence
+          name: skellmind-r17-application-evidence
           path: |
             model-evidence/results.json
             model-evidence/server.log
@@ -80,6 +80,9 @@ jobs:
             model-evidence/logic-baseline.json
             model-evidence/logic-candidate.json
             model-evidence/logic-comparison.json
+            model-evidence/r17-logic-baseline.json
+            model-evidence/r17-logic-candidate.json
+            model-evidence/r17-logic-comparison.json
 
   learning-research:
     runs-on: ubuntu-latest
@@ -208,10 +211,20 @@ jobs:
           python tools/automata_lab.py --out academy-evidence/automata
           g++ -std=c++17 -O3 -Wall -Wextra -Werror -ffp-contract=off src/logic_runtime.cpp -o /tmp/skell-logic
           python tests/test_logic_runtime.py /tmp/skell-logic academy-evidence/transfer/native.weights academy-evidence/transfer/native.fixture academy-evidence/length32.json
+      - name: Native continual training, recursive discovery and Academy lesson qualification
+        run: |
+          g++ -std=c++17 -O3 -Wall -Wextra -Werror -ffp-contract=off src/logic_train.cpp -o /tmp/skell-logic-train
+          python tests/test_r17_torch_gradient.py /tmp/skell-logic-train
+          python tools/continual_scheduler.py --binary /tmp/skell-logic-train --initial academy-evidence/transfer/native.weights --fixture academy-evidence/transfer/native.fixture --out academy-evidence/r17 --stop-after 1
+          python tools/continual_scheduler.py --binary /tmp/skell-logic-train --initial academy-evidence/transfer/native.weights --fixture academy-evidence/transfer/native.fixture --out academy-evidence/r17
+          python tools/recursive_discovery.py --out academy-evidence/r17-discovery
+          python tools/academy.py academy-evidence/r17-lessons --discovery-report academy-evidence/r17-discovery/discovery.json
+          python tests/test_r17.py /tmp/skell-logic-train academy-evidence/transfer/native.weights academy-evidence/transfer/native.fixture academy-evidence/r17
       - name: Actual graphical studio qualification
         run: xvfb-run -a -s '-screen 0 1280x900x24' python tests/check_gui.py academy-evidence/gui
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: skellmind-r16-academy-evidence
+          name: skellmind-r17-academy-evidence
           path: academy-evidence/
+
